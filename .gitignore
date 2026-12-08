@@ -1,0 +1,8 @@
+# build intermediates
+*.S.o
+*.o
+physmem/out/
+physmem/obj/
+probe/bphit
+probe/ghdump
+probe/tgt
