@@ -12,7 +12,39 @@
   Useful controls: `hdmi in codec info` (numid 152), `hdmi in sf info` (149), `spdif out format` (20),
   `pass through out` (182), `earc out enable` (35). Kernel debug line `[ADBG] ... co[IN:OUT]` shows the live
   input->output codec mapping.
-- HDMI-RX power gate: `/sys/devices/platform/sdp-power/devices/sdp-hdmi/get` (echo 1 to wake before EDID ops).
+- HDMI-RX power gate: `/sys/devices/platform/sdp-power/devices/sdp-hdmi/get` (echo 1 to wake before EDID ops)
+  and `.../sdp-hdmi/put` (echo 1 to release). **Every `get` needs a `put`**, see the next section.
+
+## Standby crash from a leaked sdp-hdmi reference
+Found 2026-12-09 while debugging TV reboots under the auto-switch shard
+([vetro-dtspass](https://github.com/sSpeaker/vetro-dtspass)).
+
+`get` takes a power reference on `sdp-hdmi`. If it is never released, the block is skipped when the SoC suspends
+for standby: the log shows `[sdp-power] async suspend (sdp-hdmi) started` / `finished` with no
+`[sdp_runtime_pm] sdp-hdmi suspended.` in between. `thread_hdmi_rx` keeps running while the display path is
+clock-gated (`[sdp_runtime_pm] sdp_dp_main: calls in suspend from thread_hdmi_rx.` once per second). When the
+source has no signal, the HDMI-RX error report reads a display register and the SoC answers with a bus error:
+
+```
+3272.399  [sdp-power] get sdp-hdmi                          <- never released
+3286.022  [PWR] changed state <standby>
+3302.637  [PWR] changed state <lowpower>
+3303.089  [sdp-power] async suspend (sdp-hdmi) started / finished     (skipped: still in use)
+3316.432  [HDMIRX-SOCITE] == SOCITE_HSM_Error (type3 : Nosig_ENV)
+3316.494  pontusm sdp_buserr_show start
+3316.496  [name:sDPDE base:0x034c0000] ErrInfo(RESP_R) ErrCode(TIMEOUT) Addr(0x00700fe4)
+3316.497  Unhandled fault: imprecise external abort (0x1406) at 0x00000000
+3316.497  send signal from KERNEL, SIG : 7, avocd(836)      <- SIGBUS; the TV reboots about 20 s later
+```
+
+After the reboot the MICOM status reads `ErrorState(0x06), NONE process call reboot` and `WDC(n)` is one higher.
+
+Control run, same patch chain plus `echo 1 > .../sdp-hdmi/put` after the HPD toggles: `sdp-hdmi suspended.` is
+logged, no bus error, no reboot in 180 s of standby, normal wake. The loopback was ON in both runs and nothing
+was touched during standby, so the loopback, the `lpset` modules and the EDID detour are not the cause.
+
+The kernel log does not survive the reboot (no pstore) and `dmesg` wraps in about ten minutes, so the lines
+above were streamed off the TV while it happened: `cat /dev/kmsg > /dev/tcp/<host>/<port>` from a detached bash.
 
 ## Userspace audio
 - `avocd` (`/usr/bin/avocd`, `avocd-launcher.service`, `Restart=always`, pidfile `/tmp/.avocd.pid`) — audio

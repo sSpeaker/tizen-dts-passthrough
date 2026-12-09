@@ -168,6 +168,8 @@ failed, is in [`docs/04-attempts-and-deadends.md`](docs/04-attempts-and-deadends
 - Loopback: `lpset0` / `lpoff` + `hpdtog_p2` turn it off; a reboot clears everything.
 - EDID: reload the 6-SAD handler (`det2b.ko`) or restore original bytes with `vpoke`; reboot for a full revert.
 - The `avocd` patch is a **known TV-rebooter** — do not apply it as-is.
+- **Release the HDMI-RX power reference**: every `echo 1 > .../sdp-hdmi/get` needs an `echo 1 > .../sdp-hdmi/put`.
+  A leaked reference reboots the TV about 50 s into the next standby (`docs/05-tv-environment.md`).
 - Platform logging was turned on for tracing (`plog=1`); backup `/opt/etc/dlog.conf.bak-2026-12-06`,
   revert with `dlogctrl -k plog -s 0`.
 - **Always check TV `uptime` before and after a test** — a silent reboot wipes the RAM patches and makes any

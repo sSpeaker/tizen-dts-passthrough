@@ -20,6 +20,8 @@ next attempt doesn't repeat them.
    caps inconsistent). Lesson: mask + detour must be applied together.
 6. **Verify-not-OK on EDID write** was caused by the HDMI-RX being in runtime suspend (TV standby). Fixed by
    `echo 1 > /sys/devices/platform/sdp-power/devices/sdp-hdmi/get` and waking the TV first.
+   **That `get` must be paired with a `put`** (found 2026-12-09): we left the reference held for days, and a
+   held reference reboots the TV about 50 s into standby. See `docs/05-tv-environment.md`.
 
 ## 7th format / "don't drop video modes"
 - Owner disliked trimming HDMI_VIC. Planned (NOT applied) "option 1": the TV EDID is really 4 blocks
@@ -83,3 +85,6 @@ at any layer. The working solution bypasses the DSP entirely (eARC HDMI-RX loopb
 - **scp straight to `/opt/edidtool/edidtool.dll` is unreliable** (lands wrong md5). Stage in `/tmp`, md5-check,
   `cp` into place.
 - The TV reboots on power-off/standby cycles; all RAM patches vanish -> a boot-time applier is required.
+  *Correction 2026-12-09:* a reboot in standby is what a leaked `sdp-hdmi/get` reference causes
+  (`docs/05-tv-environment.md`). With the reference released, the TV stayed up through 180 s of standby and
+  woke without a reboot (3 runs), so the RAM patches survive that. Longer and deep standby are not tested.

@@ -261,6 +261,9 @@ bitstream format, DTS and DTS-HD included, reaches the soundbar unchanged.
 - **Other HDMI ports** as the loopback source (`+0x22c1c` is fixed at 0 = HDMI4), and the EDID detour for them.
 - **Atmos** not tested yet (expected to work, same raw path).
 - **Cause of the 22:29 silent reboot** on 2026-12-06. Not seen again on the simplified chain.
+  *Update 2026-12-09:* the same MICOM signature (`ErrorState(0x06)`, `WDC` +1) is produced by a leaked
+  `sdp-hdmi/get` power reference when the TV enters standby (`docs/05-tv-environment.md`). Whether that is what
+  happened at 22:29 was not verified: the log of that boot is gone.
 
 ## 10. Artifacts
 

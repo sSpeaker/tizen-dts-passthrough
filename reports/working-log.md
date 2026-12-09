@@ -272,6 +272,8 @@ bitstream DTS, that very EDID must advertise DTS (fmt7/11).
   `echo 1 > /sys/devices/platform/sdp-power/devices/sdp-hdmi/get` (otherwise `call in suspend`, Verify NOT_OK ->
   restore). **This closed the old "Verify NOT_OK" bug.** (Suspend was because the TV was in standby - turn the TV
   on first via CEC `frame=80:04`.)
+  *[Correction 2026-12-09: pair it with `echo 1 > .../sdp-hdmi/put` when done. A held reference reboots the TV
+  about 50 s into standby - `docs/05-tv-environment.md`.]*
 - Port HPD toggle (make the source re-read the EDID): `/opt/dtspatch/hpdtog.ko` calls the exported
   `tztv_hdmi_switch_set_hpd_toggle_with_time(port,ms)`. **port=3 -> physical Port0 = hdmi4 (Shield)**; port=2 ->
   hdmi3. Log: `SetHpdToggleWithTime port_num(3)`, `[Port0] SW HPD 1->0 ... HPD_toggle_done`. The Shield reacts
@@ -296,7 +298,8 @@ Options (all non-trivial; the owner has preferences):
 
 ### State now
 TV on, audio playing (2ch LPCM). The RAM mask patch is active (gone on reboot). The DTS-template bind-mount is
-active (harmless, no effect on audio). sdp-hdmi held in `get` (harmless, resets on standby/reboot). The Shield reads
+active (harmless, no effect on audio). sdp-hdmi held in `get` (harmless, resets on standby/reboot) *[wrong - corrected 2026-12-09: it is not harmless and
+does not reset on standby; it makes the TV reboot in standby, see `docs/05-tv-environment.md`]*. The Shield reads
 the original EDID (no DTS). Tools in `/opt/dtspatch/` on the TV (forcecaps.ko, rb.ko, hpdtog.ko, dtspatch.ko).
 
 ---

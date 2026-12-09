@@ -46,4 +46,5 @@ The EDID detour (det3 + DATA_RELOAD + hpdz) must also be active so the source se
 - Automatic switching by active source (HDMI4 -> loopback on, anything else -> off).
 - Boot-time applier (everything is RAM-only and is lost on a TV reboot).
 - Other HDMI ports as loopback source (+0x22c1c is fixed to port 0 = HDMI4).
-- Cause of the 2026-12-06 22:29 reboot.
+- Cause of the 2026-12-06 22:29 reboot. A leaked `sdp-hdmi/get` reference gives the same signature when the TV
+  enters standby (`docs/05-tv-environment.md`, found 2026-12-09); not verified for that boot.

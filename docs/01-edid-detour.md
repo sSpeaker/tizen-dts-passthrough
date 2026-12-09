@@ -80,7 +80,7 @@ TV. The Shield-read EDID matched the emulated output exactly.
 
 ## Apply sequence (all RAM-only; re-run after every TV reboot)
 ```sh
-# HDMI-RX must be awake first:
+# HDMI-RX must be awake first (take a power reference; it is released at the end):
 echo 1 > /sys/devices/platform/sdp-power/devices/sdp-hdmi/get
 cd /opt/dtspatch
 insmod dtspatch.ko       # mask 0x1406 -> 0x1C86   (errno ENOMSG = ok)
@@ -90,6 +90,10 @@ insmod det3.ko           # install WriteEDID detour (7 SADs)   (insmod "errno" i
 cd /opt/edidtool && dotnet edidtool.dll ctrl /dev/video28 00A009CF 1
 cd /opt/dtspatch
 insmod hpdz.ko           # HPD toggle so the source re-reads EDID
+sleep 3                  # the HPD toggle finishes asynchronously
+# REQUIRED: release the power reference. A leaked one reboots the TV about 50 s into the next standby
+# (see docs/05-tv-environment.md, "Standby crash from a leaked sdp-hdmi reference").
+echo 1 > /sys/devices/platform/sdp-power/devices/sdp-hdmi/put
 ```
 Rollback to 6 SADs: `insmod det2b.ko` then re-trigger DATA_RELOAD + `hpdz.ko`. Full rollback: reboot the TV.
 
